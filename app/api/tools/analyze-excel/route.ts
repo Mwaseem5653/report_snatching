@@ -553,7 +553,22 @@ async function processSingleFile(buffer: ArrayBuffer, options: any) {
 
     const typeCol = findColumn(headers, ["CallType", "CALL_TYPE", "Type", "Usage Type", "Service Type","Call Type"]);
     const directionCol = findColumn(headers, ["INBOUND_OUTBOUND_IND", "Direction", "Call Direction","Direct"]);
-    let   addressCol = findColumn(headers, ["Address","Site ID" ,"Location","Addr", "SITE_ADDRESS", "SiteLocation", "Cell ID Address", "CellAddress", "Cell Name", "Tower", "Site Name"]);
+    
+    // 🚀 Strict Custom Condition: Strictly prefer Location / Address columns over Site ID
+    let addressCol: string | null = null;
+    const lowerHeaders = headers.map(h => String(h || "").trim().toLowerCase());
+    const preferredCandidates = ["location","Location", "address", "site address", "site_address", "sitelocation", "addr", "site name", "cell name", "tower", "cell id address", "celladdress"];
+    for (const cand of preferredCandidates) {
+        const foundIdx = lowerHeaders.findIndex(h => h === cand || h.includes(cand));
+        if (foundIdx !== -1) {
+            addressCol = headers[foundIdx];
+            break;
+        }
+    }
+    if (!addressCol) {
+        addressCol = findColumn(headers, ["Site ID", "site_id", "Cell ID", "cell_id", "Site Name"]);
+    }
+
     const imeiCol = findColumn(headers, ["IMEI", "imei", "Imei number", "Device IMEI"]);
     const latCol = findColumn(headers, ["Latitude", "Lat", "LATITUDE", "CELL_LAT", "SITE_LAT", "X_COORD", "GPS_LAT", "LATITUTDE", "LATITUD", "LATITIDE"]);
     const lonCol = findColumn(headers, ["Longitude", "Lon", "Long", "LNG", "LONGITUDE", "CELL_LON", "SITE_LON", "CELL_LONG", "SITE_LONG", "Y_COORD", "GPS_LON", "LONGITUTDE", "LONGITUD", "LONGITIDE", "LANGUTIDE", "LANGITUDE"]);
@@ -563,9 +578,8 @@ async function processSingleFile(buffer: ArrayBuffer, options: any) {
 
     const orgNumCol = findColumn(headers, ["call_org_num","CALL ORG NUM", "ORG_NUM","Originating Number"]);
     const dialedNumCol = findColumn(headers, ["CALL_DIALED_NUM","CALL DIALED NUM", "DIALED_NUM", "Dialled Number"]);
-    if (orgNumCol === "CALL ORG NUM" && dialedNumCol === "CALL DIALED NUM") {
-       addressCol = "Location";
-    }
+    
+   
 
     // Sort rows chronologically for movement tracking
     const jsonData = dataRows.map(row => {
