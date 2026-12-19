@@ -557,7 +557,7 @@ async function processSingleFile(buffer: ArrayBuffer, options: any) {
     // 🚀 Strict Custom Condition: Strictly prefer Location / Address columns over Site ID
     let addressCol: string | null = null;
     const lowerHeaders = headers.map(h => String(h || "").trim().toLowerCase());
-    const preferredCandidates = ["location","Location", "address", "site address", "site_address", "sitelocation", "addr", "site name", "cell name", "tower", "cell id address", "celladdress"];
+    const preferredCandidates = ["location","Location"];
     for (const cand of preferredCandidates) {
         const foundIdx = lowerHeaders.findIndex(h => h === cand || h.includes(cand));
         if (foundIdx !== -1) {
@@ -566,7 +566,7 @@ async function processSingleFile(buffer: ArrayBuffer, options: any) {
         }
     }
     if (!addressCol) {
-        addressCol = findColumn(headers, ["Site ID", "site_id", "Cell ID", "cell_id", "Site Name"]);
+        addressCol = findColumn(headers, ["Site ID", "site_id"]);
     }
 
     const imeiCol = findColumn(headers, ["IMEI", "imei", "Imei number", "Device IMEI"]);

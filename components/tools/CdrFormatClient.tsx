@@ -138,7 +138,7 @@ export interface CombinedCdrOutput {
   periodDays?: number;
 }
 
-export default function CdrFormatClient() {
+export default function CdrFormatClient({ isSuperAdmin = false }: { isSuperAdmin?: boolean }) {
   const [rawInput, setRawInput] = useState("");
   const [activeToolMode, setActiveToolMode] = useState<"cdr" | "merger">("cdr");
   const [liveApi, setLiveApi] = useState<"none" | "ding" | "checksim">("none");
@@ -1150,14 +1150,6 @@ export default function CdrFormatClient() {
 
     try {
       setGeneratingDocx(true);
-      toast.loading("Performa docx generate ho raha hai...", { id: "email-docx" });
-      
-      const docxBlob = await generateFilledPerformaDocx(nums, {
-        referenceDate: new Date(),
-        periodDays: combinedOutput?.periodDays || 180,
-      });
-
-      toast.dismiss("email-docx");
 
       // Auto-copy Rich HTML table to clipboard so user can press Ctrl+V in Gmail for a 100% perfect table!
       if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -1179,8 +1171,16 @@ export default function CdrFormatClient() {
         }
       }
 
-      // In browser: download docx
-      downloadDocxBlob(docxBlob, fileName);
+      let docxBlob: Blob | null = null;
+      if (isSuperAdmin) {
+        toast.loading("Performa docx generate ho raha hai...", { id: "email-docx" });
+        docxBlob = await generateFilledPerformaDocx(nums, {
+          referenceDate: new Date(),
+          periodDays: combinedOutput?.periodDays || 180,
+        });
+        toast.dismiss("email-docx");
+        downloadDocxBlob(docxBlob, fileName);
+      }
 
       if (isWeb) {
         const encSubject = encodeURIComponent(emailSubject);
@@ -1192,8 +1192,13 @@ export default function CdrFormatClient() {
         } else {
           window.location.href = `mailto:${recipientEmail}?subject=${encSubject}&body=${encBody}`;
         }
-        toast.success("Performa download ho gaya aur Gmail khul gaya hai!", { duration: 7000 });
-      } else {
+        toast.success(
+          isSuperAdmin
+            ? "Performa download ho gaya aur Gmail khul gaya hai!"
+            : "Table copy ho gaya aur Gmail khul gaya hai!",
+          { duration: 7000 }
+        );
+      } else if (isSuperAdmin && docxBlob) {
         // In native mobile app (Capacitor Android): Direct file attachment to Gmail app
         await shareOrAttachPerformaDocx(
           docxBlob,
@@ -1202,6 +1207,8 @@ export default function CdrFormatClient() {
           combinedOutput.text
         );
         toast.success("Performa document ready!");
+      } else {
+        toast.success("Table copied! Ready to send.");
       }
     } catch (err: any) {
       if (mailWindow && !mailWindow.closed) mailWindow.close();
@@ -1846,32 +1853,34 @@ export default function CdrFormatClient() {
                         TXT
                       </Button>
 
-                      {/* Compact Performa Buttons: Icon + P-1 / P-2 */}
-                      <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
-                        <Button
-                          onClick={() => handleDownloadDocxWithType(1)}
-                          disabled={generatingDocx}
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2.5 rounded-lg text-[10px] font-black uppercase text-blue-700 hover:bg-white hover:shadow-xs transition-all gap-1"
-                          title="Download Performa 1 Word (.docx)"
-                        >
-                          {generatingDocx ? <Loader2 size={11} className="animate-spin text-blue-600" /> : <FileDown size={11} className="text-blue-600" />}
-                          P-1
-                        </Button>
-                        <div className="w-px h-3.5 bg-slate-300" />
-                        <Button
-                          onClick={() => handleDownloadDocxWithType(2)}
-                          disabled={generatingDocx}
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2.5 rounded-lg text-[10px] font-black uppercase text-indigo-700 hover:bg-white hover:shadow-xs transition-all gap-1"
-                          title="Download Performa 2 Word (.docx)"
-                        >
-                          {generatingDocx ? <Loader2 size={11} className="animate-spin text-indigo-600" /> : <FileDown size={11} className="text-indigo-600" />}
-                          P-2
-                        </Button>
-                      </div>
+                      {/* Compact Performa Buttons: Icon + P-1 / P-2 (Super Admin Only) */}
+                      {isSuperAdmin && (
+                        <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+                          <Button
+                            onClick={() => handleDownloadDocxWithType(1)}
+                            disabled={generatingDocx}
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2.5 rounded-lg text-[10px] font-black uppercase text-blue-700 hover:bg-white hover:shadow-xs transition-all gap-1"
+                            title="Download Performa 1 Word (.docx)"
+                          >
+                            {generatingDocx ? <Loader2 size={11} className="animate-spin text-blue-600" /> : <FileDown size={11} className="text-blue-600" />}
+                            P-1
+                          </Button>
+                          <div className="w-px h-3.5 bg-slate-300" />
+                          <Button
+                            onClick={() => handleDownloadDocxWithType(2)}
+                            disabled={generatingDocx}
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2.5 rounded-lg text-[10px] font-black uppercase text-indigo-700 hover:bg-white hover:shadow-xs transition-all gap-1"
+                            title="Download Performa 2 Word (.docx)"
+                          >
+                            {generatingDocx ? <Loader2 size={11} className="animate-spin text-indigo-600" /> : <FileDown size={11} className="text-indigo-600" />}
+                            P-2
+                          </Button>
+                        </div>
+                      )}
 
                       <Button
                         onClick={handleEmail}

@@ -273,7 +273,7 @@ export default function SuperAdminDashboard({ initialSession }: { initialSession
         {(activeTab === "face_search" && (isSuper || perms.face_search)) && <FaceSearchClient />}
         {(activeTab === "extractor" && (isSuper || perms.ai_extractor)) && <ApplicationExtractorClient />}
         {(activeTab === "utilities" && (isSuper || perms.info_tools)) && <InfoToolsClient />}
-        {(activeTab === "cdr" && (isSuper || perms.cdr_generator)) && <CdrFormatClient />}
+        {(activeTab === "cdr" && (isSuper || perms.cdr_generator)) && <CdrFormatClient isSuperAdmin={isSuper} />}
         {activeTab === "users" && <AddUserForm />}
         {(activeTab === "tokens" && (isSuper || perms.token_pool)) && <TokenManagement />}
       </main>
